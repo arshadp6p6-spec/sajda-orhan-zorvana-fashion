@@ -21,6 +21,36 @@ function controls() {
   $('send').disabled = !ready || busy;
   $('reset').disabled = busy;
 }
+// Common questions can be answered immediately without waiting for the small
+// browser model. These are maintained app responses.
+function quickAnswer(input) {
+  const q = input.toLowerCase().replace(/[?!.,।]/g, ' ').replace(/\s+/g, ' ').trim();
+  const devanagari = /[\u0900-\u097f]/.test(q);
+  const english = /\b(what|who|how|hello|hi|thanks|thank you)\b/.test(q) && !/\b(kaise|kya|aap|tum|mujhe|kis|batao)\b/.test(q);
+  const choose = (hi, roman, en) => devanagari ? hi : english ? en : roman;
+  if (/^(hi|hii|hiii|hlo|hello|helo|hey|namaste|नमस्ते)$/.test(q)) {
+    return choose('नमस्ते! आप क्या जानना चाहते हैं?', 'Namaste! Kya poochna chahte ho?', 'Hello! What would you like to know?');
+  }
+  if ((/(banaya|banaya|banai|banaya|बनाया|बनाय|creator)/.test(q) && /(aap|apko|tum|sajda|you|आप|तुम|सजदा)/.test(q)) ||
+      /\b(who made you|who created you|who built you)\b/.test(q)) {
+    return choose(
+      'Sajda AI को Orhan के प्रोजेक्ट के लिए बनाया गया है। इसमें Qwen का खुला AI मॉडल इस्तेमाल होता है।',
+      'Sajda AI Orhan ke project ke liye banaya gaya hai. Ismein Qwen ka open AI model use hota hai.',
+      'Sajda AI was built for Orhan’s project. It uses the open Qwen AI model.'
+    );
+  }
+  if (/(crore ?pati|caror ?pati|karor ?pati|crorepati|करोड़पति|करोडपति|करोड़ पति|rich|wealthy|ameer|amir|अमीर)/.test(q)) {
+    return choose(
+      'करोड़पति बनने का कोई पक्का शॉर्टकट नहीं है। पहले कोई उपयोगी कौशल सीखें, पढ़ाई जारी रखें और छोटे कामों से अनुभव लें। कमाई शुरू हो तो खर्च समझें और नियमित बचत करें। जल्दी अमीर बनाने वाले वादों से बचें। आपकी रुचि किस काम में है?',
+      'Crorepati banne ka koi guaranteed shortcut nahi hai. Ek useful skill seekho, padhai jaari rakho aur chhote projects se experience lo. Kamai shuru ho to kharch samjho aur regular saving karo. Jaldi ameer banane wale promises se bacho. Tumhe kis kaam mein interest hai?',
+      'There is no guaranteed shortcut to wealth. Build useful skills, keep learning and gain experience through small projects. When you earn, track expenses and save regularly. Be wary of quick-money promises. What kind of work interests you?'
+    );
+  }
+  if (/^(thanks|thank you|shukriya|dhanyavad|धन्यवाद)$/.test(q)) {
+    return choose('आपका स्वागत है!', 'Koi baat nahi!', 'You’re welcome!');
+  }
+  return null;
+}
 $('load').onclick = () => {
   $('load').disabled = true;
   $('status').textContent = 'Loading…';
@@ -61,10 +91,16 @@ $('composer').onsubmit = event => {
   const text = $('prompt').value.trim();
   if (!ready || busy || !text) return;
   messages.push({ role: 'user', content: text });
-  bubble('user', text); $('prompt').value = ''; busy = true; controls();
+  bubble('user', text); $('prompt').value = '';
+  const answer = quickAnswer(text);
+  if (answer) {
+    messages.push({ role: 'assistant', content: answer });
+    bubble('assistant', answer); $('prompt').focus(); return;
+  }
+  busy = true; controls();
   $('status').textContent = 'Thinking…';
   draft = null;
-  const context = [{ role: 'system', content: 'You are Sajda AI. Give a brief, direct answer in the language the user uses.' }, ...messages.slice(-6)];
+  const context = [{ role: 'system', content: 'You are Sajda AI. Answer the user’s actual question directly and helpfully. The user may write Hindi in Roman letters (Hinglish). Reply in the same language and script. Keep the answer short and useful.' }, ...messages.slice(-6)];
   worker.postMessage({ type: 'chat', messages: context });
 };
 $('prompt').onkeydown = event => {
