@@ -7,7 +7,8 @@ self.onmessage = async ({ data }) => {
       const library = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.4.0');
       TextStreamer = library.TextStreamer;
       library.env.backends.onnx.wasm.numThreads = 1;
-      generator = await library.pipeline('text-generation', 'onnx-community/Qwen2.5-0.5B-Instruct', {
+      const model = data.model === 'better' ? 'onnx-community/Qwen2.5-1.5B-Instruct' : 'onnx-community/Qwen2.5-0.5B-Instruct';
+      generator = await library.pipeline('text-generation', model, {
         dtype: 'q4', device: 'wasm',
         progress_callback: p => {
           if (p.status === 'progress') self.postMessage({ type: 'progress', file: p.file, percent: Math.round(p.progress || 0) });
@@ -19,12 +20,11 @@ self.onmessage = async ({ data }) => {
       if (!generator) throw Error('AI abhi load nahi hua.');
       const prompt = tokenizer.apply_chat_template(data.messages, { tokenize: false, add_generation_prompt: true });
       const streamer = new TextStreamer(tokenizer, {
-        skip_prompt: true,
-        skip_special_tokens: true,
+        skip_prompt: true, skip_special_tokens: true,
         callback_function: text => { if (text) self.postMessage({ type: 'chunk', text }); }
       });
       const result = await generator(prompt, {
-        max_new_tokens: 72, do_sample: false, return_full_text: false, streamer
+        max_new_tokens: data.long ? 256 : 96, do_sample: false, return_full_text: false, streamer
       });
       self.postMessage({ type: 'reply', text: result[0]?.generated_text || '' });
     }

@@ -8,23 +8,46 @@
 </head>
 <body>
   <main>
-    <header><div class="brand"><span class="mark">✦</span> Sajda AI</div><span id="status">AI offline</span></header>
+    <header>
+      <div class="brand"><span class="mark">✦</span> Sajda AI</div>
+      <div class="header-actions">
+        <select id="history" aria-label="Saved chats"><option value="">Chat history</option></select>
+        <button id="reset">New chat</button>
+        <span id="status">AI offline</span>
+      </div>
+    </header>
     <section id="scroll">
       <section id="welcome">
         <div class="hero-mark">✦</div>
-        <h1>Namaste, kya poochna hai?</h1>
-        <p>Hindi, Hinglish, Punjabi ya English mein baat karein.</p>
+        <p class="eyebrow">YOUR AI ASSISTANT</p>
+        <h1>Namaste, kya karna hai?</h1>
+        <p>Hindi, Hinglish, Punjabi ya English mein poochhein.</p>
         <div class="setup">
-          <p>AI aapke browser mein chalega. Pehli baar model download hoga, jisme kaafi data aur kuch samay lag sakta hai.</p>
+          <label for="model">AI model chunein</label>
+          <select id="model">
+            <option value="fast">Fast · 0.5B</option>
+            <option value="better">Better answers · 1.5B</option>
+          </select>
+          <p id="modelInfo">Fast model ka download chhota hai. Better answers ke liye zyada memory aur samay lagega.</p>
           <button id="load">AI shuru karein</button>
           <p id="progress" role="status"></p>
+        </div>
+        <div class="examples">
+          <button data-example="Mere liye ek chhota business plan banao.">Business plan</button>
+          <button data-example="Mujhe ek professional email likhkar do.">Writing help</button>
+          <button data-example="1250 ka 18% kitna hai?">Calculator</button>
         </div>
       </section>
       <div id="messages" aria-live="polite"></div>
     </section>
     <footer>
-      <form id="composer"><textarea id="prompt" rows="2" maxlength="2000" placeholder="Sajda AI se poochhein…" aria-label="Message" required disabled></textarea><button id="send" disabled aria-label="Send">➜</button></form>
-      <div class="bottom"><span>AI galti kar sakta hai. Zaroori baatein verify karein.</span><button id="reset">New chat</button></div>
+      <div id="attachment" hidden><span id="fileName"></span><button id="removeFile">Remove</button></div>
+      <form id="composer">
+        <label class="attach" title="Attach text or CSV">＋<input id="file" type="file" accept=".txt,.md,.csv,.json,text/plain,text/csv" disabled></label>
+        <textarea id="prompt" rows="2" maxlength="4000" placeholder="Sajda AI se poochhein…" aria-label="Message" required disabled></textarea>
+        <button id="send" disabled aria-label="Send">➜</button>
+      </form>
+      <div class="bottom"><span>AI galti kar sakta hai. File text browser mein hi process hota hai.</span></div>
     </footer>
   </main>
   <script type="module" src="./app.js"></script>
