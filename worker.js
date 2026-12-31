@@ -1,0 +1,25 @@
+let generator;
+let tokenizer;
+self.onmessage = async ({ data }) => {
+  try {
+    if (data.type === 'load') {
+      const { pipeline, env } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.4.0');
+      env.backends.onnx.wasm.numThreads = 1;
+      generator = await pipeline('text-generation', 'onnx-community/Qwen2.5-0.5B-Instruct', {
+        dtype: 'q4', device: 'wasm',
+        progress_callback: p => {
+          if (p.status === 'progress') self.postMessage({ type: 'progress', file: p.file, percent: Math.round(p.progress || 0) });
+        }
+      });
+      tokenizer = generator.tokenizer;
+      self.postMessage({ type: 'ready' });
+    } else if (data.type === 'chat') {
+      if (!generator) throw Error('AI abhi load nahi hua.');
+      const prompt = tokenizer.apply_chat_template(data.messages, { tokenize: false, add_generation_prompt: true });
+      const result = await generator(prompt, { max_new_tokens: 160, do_sample: false, return_full_text: false });
+      self.postMessage({ type: 'reply', text: result[0]?.generated_text || 'Koi jawab nahi mila.' });
+    }
+  } catch (error) {
+    self.postMessage({ type: 'error', message: String(error.message || error) });
+  }
+};

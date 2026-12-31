@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sajda AI</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main>
+    <header><div class="brand"><span class="mark">✦</span> Sajda AI</div><span id="status">AI offline</span></header>
+    <section id="scroll">
+      <section id="welcome">
+        <div class="hero-mark">✦</div>
+        <h1>Namaste, kya poochna hai?</h1>
+        <p>Hindi, Hinglish, Punjabi ya English mein baat karein.</p>
+        <div class="setup">
+          <p>AI aapke browser mein chalega. Pehli baar model download hoga, jisme kaafi data aur kuch samay lag sakta hai.</p>
+          <button id="load">AI shuru karein</button>
+          <p id="progress" role="status"></p>
+        </div>
+      </section>
+      <div id="messages" aria-live="polite"></div>
+    </section>
+    <footer>
+      <form id="composer"><textarea id="prompt" rows="2" maxlength="2000" placeholder="Sajda AI se poochhein…" aria-label="Message" required disabled></textarea><button id="send" disabled aria-label="Send">➜</button></form>
+      <div class="bottom"><span>AI galti kar sakta hai. Zaroori baatein verify karein.</span><button id="reset">New chat</button></div>
+    </footer>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
