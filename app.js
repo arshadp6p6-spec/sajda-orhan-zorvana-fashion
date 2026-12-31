@@ -1,4 +1,4 @@
-import { calculate } from './calculator.js';
+import { calculate } from './calculator.js?v=5';
 
 const $ = id => document.getElementById(id);
 let worker;
@@ -98,7 +98,7 @@ $('model').onchange = () => {
 $('load').onclick = () => {
   $('load').disabled = true; $('model').disabled = true;
   $('status').textContent = 'Loading…'; $('progress').textContent = 'Model load ho raha hai. Internet chalu rakhein.';
-  worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+  worker = new Worker(new URL('./worker.js?v=5', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.type === 'progress') $('progress').textContent = (data.file || 'Model') + ' · ' + data.percent + '%';
     else if (data.type === 'ready') {
@@ -172,3 +172,4 @@ $('history').onchange = () => {
   if (ready) $('welcome').hidden = true;
 };
 historyMenu(); controls();
+
