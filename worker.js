@@ -24,7 +24,8 @@ self.onmessage = async ({ data }) => {
         callback_function: text => { if (text) self.postMessage({ type: 'chunk', text }); }
       });
       const result = await generator(prompt, {
-        max_new_tokens: data.long ? 256 : 96, do_sample: false, return_full_text: false, streamer
+        max_new_tokens: data.long ? 192 : 48, max_time: data.long ? 45 : 20,
+        do_sample: false, return_full_text: false, streamer
       });
       self.postMessage({ type: 'reply', text: result[0]?.generated_text || '' });
     }

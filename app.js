@@ -63,6 +63,7 @@ function controls() {
   $('file').disabled = !ready || busy;
   $('reset').disabled = busy;
   $('history').disabled = busy;
+  $('stop').hidden = !busy;
 }
 function clearFile() {
   attachment = null; $('file').value = ''; $('attachment').hidden = true;
@@ -98,7 +99,7 @@ $('model').onchange = () => {
 $('load').onclick = () => {
   $('load').disabled = true; $('model').disabled = true;
   $('status').textContent = 'Loading…'; $('progress').textContent = 'Model load ho raha hai. Internet chalu rakhein.';
-  worker = new Worker(new URL('./worker.js?v=5', import.meta.url), { type: 'module' });
+  worker = new Worker(new URL('./worker.js?v=6', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.type === 'progress') $('progress').textContent = (data.file || 'Model') + ' · ' + data.percent + '%';
     else if (data.type === 'ready') {
@@ -136,6 +137,15 @@ $('file').onchange = async () => {
   } catch { clearFile(); alert('File padh nahi paaye.'); }
 };
 $('removeFile').onclick = clearFile;
+$('stop').onclick = () => {
+  if (!busy) return;
+  worker?.terminate();
+  const partial = draft?.textContent;
+  finish(partial || 'Jawab rok diya gaya.');
+  ready = false; controls();
+  $('load').disabled = false;
+  $('load').onclick();
+};
 function submit(text) {
   if (!ready || busy || !text.trim()) return;
   text = text.trim();
