@@ -3,6 +3,7 @@ let worker;
 let ready = false;
 let busy = false;
 let messages = [];
+let draft;
 function bubble(role, text) {
   const item = document.createElement('div');
   item.className = 'message ' + role;
@@ -13,6 +14,7 @@ function bubble(role, text) {
   item.append(label, body);
   $('messages').append(item);
   $('scroll').scrollTop = $('scroll').scrollHeight;
+  return body;
 }
 function controls() {
   $('prompt').disabled = !ready || busy;
@@ -30,9 +32,15 @@ $('load').onclick = () => {
     } else if (data.type === 'ready') {
       ready = true; $('status').textContent = 'AI ready';
       $('welcome').hidden = true; controls(); $('prompt').focus();
+    } else if (data.type === 'chunk') {
+      if (!draft) draft = bubble('assistant', '');
+      draft.textContent += data.text;
+      $('scroll').scrollTop = $('scroll').scrollHeight;
     } else if (data.type === 'reply') {
       messages.push({ role: 'assistant', content: data.text });
-      bubble('assistant', data.text); busy = false; $('status').textContent = 'AI ready'; controls(); $('prompt').focus();
+      if (draft) draft.textContent = data.text;
+      else bubble('assistant', data.text);
+      draft = null; busy = false; $('status').textContent = 'AI ready'; controls(); $('prompt').focus();
     } else if (data.type === 'error') {
       busy = false; ready = false; worker.terminate(); controls();
       $('welcome').hidden = false; $('load').disabled = false;
@@ -55,7 +63,8 @@ $('composer').onsubmit = event => {
   messages.push({ role: 'user', content: text });
   bubble('user', text); $('prompt').value = ''; busy = true; controls();
   $('status').textContent = 'Thinking…';
-  const context = [{ role: 'system', content: 'You are Sajda AI. Reply clearly in the language the user uses.' }, ...messages.slice(-8)];
+  draft = null;
+  const context = [{ role: 'system', content: 'You are Sajda AI. Give a brief, direct answer in the language the user uses.' }, ...messages.slice(-6)];
   worker.postMessage({ type: 'chat', messages: context });
 };
 $('prompt').onkeydown = event => {
