@@ -24,7 +24,7 @@
         <p class="eyebrow">SAJDA ORHAN</p>
         <h1>Namaste, <span>Orhan</span> 👋</h1>
         <p class="greeting">Sajda aapke liye yahan hai. Aaj kya karna hai?</p>
-        <div class="setup">
+        <div class="setup" id="setup" hidden>
           <input id="model" type="hidden" value="fast">
           <p id="modelInfo" hidden></p>
           <button id="load">AI shuru karein</button>
@@ -44,13 +44,13 @@
       <button id="stop" type="button" hidden>Jawab rokein</button>
       <form id="composer">
         <label class="attach" title="Attach text or CSV">＋<input id="file" type="file" accept=".txt,.md,.csv,.json,text/plain,text/csv" disabled></label>
-        <textarea id="prompt" rows="2" maxlength="4000" placeholder="Sajda AI se poochhein…" aria-label="Message" required disabled></textarea>
-        <button id="send" disabled aria-label="Send">➜</button>
+        <textarea id="prompt" rows="2" maxlength="4000" placeholder="Sajda AI se poochhein…" aria-label="Message" required></textarea>
+        <button id="send" aria-label="Send">➜</button>
       </form>
-      <div class="bottom"><span>AI galti kar sakta hai. File text browser mein hi process hota hai.</span></div>
+      <div class="bottom"><span>Pehle message par AI model internet se load hota hai. AI galti kar sakta hai.</span></div>
     </footer>
   </main>
-  <script type="module" src="./app.js?v=15"></script>
+  <script type="module" src="./app.js?v=16"></script>
 </body>
 </html>
 

@@ -6,6 +6,8 @@ const $ = id => document.getElementById(id);
 let worker;
 let ready = false;
 let busy = false;
+let loading = false;
+let pendingText = null;
 let messages = [];
 let chats = [];
 let activeId = null;
@@ -102,8 +104,8 @@ function bubble(role, text, fileName, appId) {
   return body;
 }
 function controls() {
-  $('prompt').disabled = !ready || busy;
-  $('send').disabled = !ready || busy;
+  $('prompt').disabled = loading || busy;
+  $('send').disabled = loading || busy;
   $('file').disabled = !ready || busy;
   $('reset').disabled = busy;
   $('history').disabled = busy;
@@ -166,17 +168,24 @@ $('model').onchange = () => {
 $('model').onchange();
 $('load').onclick = () => {
   if (cloudAvailable) {
-    cloud = true; ready = true; $('status').textContent = 'Connected AI ready';
-    $('welcome').hidden = true; controls(); $('prompt').focus(); return;
+    cloud = true; ready = true; loading = false; $('status').textContent = 'Connected AI ready';
+    $('welcome').hidden = true; controls(); $('prompt').focus();
+    if (pendingText !== null) { const text = pendingText; pendingText = null; submit(text); }
+    return;
   }
+  loading = true; controls();
   $('load').disabled = true; $('model').disabled = true;
   $('status').textContent = 'Loading…'; $('progress').textContent = 'Model load ho raha hai. Internet chalu rakhein.';
   worker = new Worker(new URL('./worker.js?v=14', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
-    if (data.type === 'progress') $('progress').textContent = (data.file || 'Model') + ' · ' + data.percent + '%';
+    if (data.type === 'progress') {
+      $('progress').textContent = (data.file || 'Model') + ' · ' + data.percent + '%';
+      if (loading) $('status').textContent = 'AI load ho raha hai · ' + data.percent + '%';
+    }
     else if (data.type === 'ready') {
-      ready = true; $('status').textContent = 'AI ready'; $('welcome').hidden = true;
+      ready = true; loading = false; $('status').textContent = 'AI ready'; $('welcome').hidden = true;
       controls(); $('prompt').focus();
+      if (pendingText !== null) { const text = pendingText; pendingText = null; submit(text); }
     } else if (data.type === 'chunk') {
       if (!draft) draft = bubble('assistant', '');
       draft.textContent += data.text; $('scroll').scrollTop = $('scroll').scrollHeight;
@@ -192,11 +201,11 @@ $('load').onclick = () => {
   worker.postMessage({ type: 'load', model: $('model').value });
 };
 function failed() {
-  busy = false; ready = false; worker?.terminate(); controls();
+  busy = false; ready = false; loading = false; pendingText = null; worker?.terminate(); controls();
   $('welcome').hidden = false;
   $('load').disabled = false; $('model').disabled = false;
   $('status').textContent = 'Load failed';
-  $('progress').textContent = 'Model load nahi hua. Fast model chunein ya internet aur device memory check karein.';
+  $('status').textContent = 'AI load nahi hua. Dobara message bhejein.';
 }
 $('file').onchange = async () => {
   const file = $('file').files[0];
@@ -222,7 +231,11 @@ $('stop').onclick = () => {
   restartModel();
 };
 function submit(text) {
-  if (!ready || busy || !text.trim()) return;
+  if (busy || loading || !text.trim()) return;
+  if (!ready) {
+    pendingText = text; $('status').textContent = 'Pehli baar AI load ho raha hai…';
+    $('load').onclick(); return;
+  }
   text = text.trim();
   const file = attachment;
   const entry = { role: 'user', content: text, fileName: file?.name, fileText: file?.text };
