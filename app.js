@@ -18,6 +18,8 @@ let buildTimer = null;
 let cloud = false;
 let cloudCall = null;
 let cloudAvailable = false;
+const phoneMode = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 if (['localhost', '127.0.0.1'].includes(location.hostname)) {
   fetch('./api/status').then(r => r.json()).then(s => {
     if (s.cloud) {
@@ -119,7 +121,7 @@ function finish(text, appId) {
   messages.push({ role: 'assistant', content: reply, appId });
   if (draft) draft.textContent = reply;
   else bubble('assistant', reply, undefined, appId);
-  draft = null; busy = false; $('status').textContent = 'AI ready';
+  draft = null; busy = false; $('status').textContent = phoneMode && !cloud ? 'Phone mode' : 'AI ready';
   controls(); save(); $('prompt').focus();
 }
 function completeBuild(output) {
@@ -232,6 +234,9 @@ $('stop').onclick = () => {
 };
 function submit(text) {
   if (busy || loading || !text.trim()) return;
+  if (phoneMode && !ready && !cloudAvailable) {
+    ready = true; $('status').textContent = 'Phone mode'; $('welcome').hidden = true;
+  }
   if (!ready) {
     pendingText = text; $('status').textContent = 'Pehli baar AI load ho raha hai…';
     $('load').onclick(); return;
@@ -242,12 +247,19 @@ function submit(text) {
   messages.push(entry); bubble('user', text, file?.name); $('prompt').value = ''; clearFile();
   if (!file && appRequest(text)) {
     buildingRequest = text; busy = true; controls(); $('status').textContent = 'App ban rahi hai…';
+    if (phoneMode && !cloud) { completeBuild(''); return; }
     if (cloud) { callCloud({ type: 'build', request: text }); return; }
     buildTimer = setTimeout(() => {
       if (!buildingRequest) return;
       worker?.terminate(); completeBuild(''); restartModel();
     }, 35000);
     worker.postMessage({ type: 'build', request: text }); return;
+  }
+  if (phoneMode && !cloud) {
+    const result = file ? 'Phone mode mein file ka AI analysis available nahi hai.' :
+      dialogueAnswer(text, messages.slice(0, -1)) || quickAnswer(text) ||
+      'Phone mode mein main greeting, calculator, kapde bechne ke basic steps aur simple app drafts mein madad kar sakta hoon. Is sawal ke liye connected AI chahiye.';
+    finish(result); return;
   }
   const answer = file || cloud ? null : calculate(text) !== null ? 'Jawab: ' + calculate(text) : null;
   if (answer) { finish(answer); return; }
