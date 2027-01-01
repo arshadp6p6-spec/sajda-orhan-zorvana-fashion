@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sajda · Daily Workout Tracker</title>
+  <link rel="stylesheet" href="./workout.css?v=1">
+</head>
+<body>
+  <header><a href="./index.html">← Sajda AI</a><strong>Daily Workout Tracker</strong></header>
+  <main>
+    <h1>Daily activity diary</h1>
+    <p>Har din ki activity apne hisaab se likhein. Entries isi browser mein save hoti hain.</p>
+    <form id="entryForm">
+      <label for="day">Date</label><input id="day" type="date" required>
+      <label for="activity">Activity</label>
+      <input id="activity" maxlength="100" placeholder="Jaise walking, cycling, stretching" required>
+      <label for="minutes">Duration in minutes (optional)</label>
+      <input id="minutes" type="number" min="1" max="1440" step="1" placeholder="Jaise 20">
+      <label for="notes">Notes (optional)</label>
+      <textarea id="notes" maxlength="500" rows="3" placeholder="Aaj kaisa laga?"></textarea>
+      <button type="submit" id="saveEntry">Entry save karein</button>
+      <button type="button" id="cancelEdit" hidden>Cancel</button>
+      <p id="notice" role="status"></p>
+    </form>
+    <section>
+      <h2>Saved entries</h2>
+      <label for="filter">Date filter</label><input id="filter" type="date">
+      <button id="allDates" type="button">Sab dates</button>
+      <ul id="entries"></ul>
+    </section>
+  </main>
+  <script defer src="./workout.js?v=1"></script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 import { calculate } from './calculator.js?v=5';
-import { dialogueAnswer } from './dialogue.js?v=7';
+import { dialogueAnswer } from './dialogue.js?v=9';
 
 const $ = id => document.getElementById(id);
 let worker;
@@ -13,6 +13,10 @@ let draft = null;
 try {
   const stored = JSON.parse(localStorage.getItem('sajda-chats-v2') || '[]');
   if (Array.isArray(stored)) chats = stored.slice(0, 30);
+} catch {}
+try {
+  const settings = JSON.parse(localStorage.getItem('sajda-settings-v1') || '{}');
+  if (['fast', 'better'].includes(settings.model)) $('model').value = settings.model;
 } catch {}
 
 function historyMenu() {
@@ -41,6 +45,11 @@ function bubble(role, text, fileName) {
   const body = document.createElement('div');
   body.textContent = text;
   item.append(label, body);
+  if (role === 'assistant' && text.startsWith('Daily Workout Tracker taiyar hai.')) {
+    const link = document.createElement('a');
+    link.href = './workout.html'; link.textContent = 'Workout Tracker kholo';
+    link.className = 'tool-link'; item.append(link);
+  }
   if (fileName) {
     const file = document.createElement('small');
     file.textContent = '📄 ' + fileName; item.append(file);
@@ -93,10 +102,12 @@ function quickAnswer(input) {
   return null;
 }
 $('model').onchange = () => {
+  try { localStorage.setItem('sajda-settings-v1', JSON.stringify({ model: $('model').value })); } catch {}
   $('modelInfo').textContent = $('model').value === 'better'
     ? '1.5B model ka download kaafi bada hai. Zyada RAM aur samay lag sakta hai.'
     : 'Fast model ka download chhota hai. Better answers ke liye zyada memory aur samay lagega.';
 };
+$('model').onchange();
 $('load').onclick = () => {
   $('load').disabled = true; $('model').disabled = true;
   $('status').textContent = 'Loading…'; $('progress').textContent = 'Model load ho raha hai. Internet chalu rakhein.';

@@ -1,6 +1,10 @@
 // Short, contextual answers for common Hinglish shopping questions.
 export function dialogueAnswer(input, history = []) {
   const q = input.toLowerCase().replace(/[?!.,।]/g, ' ').replace(/\s+/g, ' ').trim();
+  const workout = /work\s*out|w[ao]r[kq]\s*[oua]?a?u?t|warkuat|warku|exercise|kasrat|कसरत|व्यायाम|वर्कआउट/.test(q);
+  if (workout && /app|bana|add|tracker|diary|दिन|बना|रोज|daily/.test(q)) {
+    return 'Daily Workout Tracker taiyar hai. Ismein date, activity, duration aur notes add karke save kar sakte ho. Purani entries edit bhi kar sakte ho.';
+  }
   const previous = history.filter(m => m.role === 'user').slice(-5)
     .map(m => m.content.toLowerCase()).join(' ');
   const clothing = /kap\s*r[ae]?|kapd|kapra|kapde|clothes|clothing|kurti|kurtiya|suit|कपड़|कपड|कुर्ती/.test(q);

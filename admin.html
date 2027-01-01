@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sajda AI · Admin panel</title>
+  <link rel="stylesheet" href="./admin.css?v=1">
+</head>
+<body>
+  <header><a href="./index.html">← Sajda AI chat</a><strong>Admin panel</strong></header>
+  <main>
+    <h1>Admin dashboard</h1>
+    <p>Yeh panel sirf isi browser ki saved chats aur settings dikhata hai. Doosre users ka data yahan nahi dikhega.</p>
+    <section class="stats" aria-label="Browser activity">
+      <article><span>Saved chats</span><strong id="chatCount">0</strong></article>
+      <article><span>User messages</span><strong id="messageCount">0</strong></article>
+    </section>
+    <section>
+      <h2>AI settings</h2>
+      <label for="model">Default model</label>
+      <select id="model"><option value="fast">Fast · 0.5B</option><option value="better">Better · 1.5B</option></select>
+      <button id="save">Settings save karein</button>
+      <p id="notice" role="status"></p>
+    </section>
+    <section>
+      <h2>Saved chats</h2>
+      <ul id="chats"></ul>
+      <button id="export">Chats export karein</button>
+    </section>
+  </main>
+  <script defer src="./admin.js?v=1"></script>
+</body>
+</html>
