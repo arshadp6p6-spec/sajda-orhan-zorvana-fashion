@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sajda App Studio</title>
+  <link rel="stylesheet" href="./workout.css?v=10">
+</head>
+<body>
+  <header><a href="./index.html">← Sajda AI</a><strong>App Studio</strong></header>
+  <main>
+    <p id="status" role="status"></p>
+    <section id="editor" hidden>
+      <h2>App settings</h2>
+      <label for="title">App name</label><input id="title" maxlength="80">
+      <label for="description">Description</label><textarea id="description" maxlength="240"></textarea>
+      <div id="fields"></div>
+      <button id="addField">Add field</button>
+      <button id="update">Save changes</button>
+      <button id="download">Download HTML app</button>
+    </section>
+    <section id="generated"></section>
+  </main>
+  <script type="module" src="./studio.js?v=1"></script>
+</body>
+</html>

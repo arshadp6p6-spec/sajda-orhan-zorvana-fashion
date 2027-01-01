@@ -16,6 +16,15 @@ self.onmessage = async ({ data }) => {
       });
       tokenizer = generator.tokenizer;
       self.postMessage({ type: 'ready' });
+    } else if (data.type === 'build') {
+      if (!generator) throw Error('AI abhi load nahi hua.');
+      const messages = [
+        { role: 'system', content: 'Design a simple data-entry app. Return only valid JSON with keys title, description, fields. fields is an array of 2 to 6 objects with label and type. Allowed types: text, number, date, textarea, checkbox. Use short labels relevant to the request.' },
+        { role: 'user', content: data.request }
+      ];
+      const prompt = tokenizer.apply_chat_template(messages, { tokenize: false, add_generation_prompt: true });
+      const result = await generator(prompt, { max_new_tokens: 256, max_time: 90, do_sample: false, return_full_text: false });
+      self.postMessage({ type: 'built', text: result[0]?.generated_text || '' });
     } else if (data.type === 'chat') {
       if (!generator) throw Error('AI abhi load nahi hua.');
       const prompt = tokenizer.apply_chat_template(data.messages, { tokenize: false, add_generation_prompt: true });

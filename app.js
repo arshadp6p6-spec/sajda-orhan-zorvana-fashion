@@ -1,5 +1,6 @@
 import { calculate } from './calculator.js?v=5';
 import { dialogueAnswer } from './dialogue.js?v=9';
+import { parseSpec, appRequest, fallbackSpec } from './studio-core.js?v=10';
 
 const $ = id => document.getElementById(id);
 let worker;
@@ -10,6 +11,7 @@ let chats = [];
 let activeId = null;
 let attachment = null;
 let draft = null;
+let buildingRequest = null;
 try {
   const stored = JSON.parse(localStorage.getItem('sajda-chats-v2') || '[]');
   if (Array.isArray(stored)) chats = stored.slice(0, 30);
@@ -31,13 +33,13 @@ function save() {
   }
   const chat = chats.find(c => c.id === activeId);
   if (chat) {
-    chat.messages = messages.slice(-40).map(({ role, content, fileName }) => ({ role, content, fileName }));
+    chat.messages = messages.slice(-40).map(({ role, content, fileName, appId }) => ({ role, content, fileName, appId }));
     chats = [chat, ...chats.filter(c => c.id !== activeId)].slice(0, 30);
   }
   try { localStorage.setItem('sajda-chats-v2', JSON.stringify(chats)); } catch {}
   historyMenu();
 }
-function bubble(role, text, fileName) {
+function bubble(role, text, fileName, appId) {
   const item = document.createElement('div');
   item.className = 'message ' + role;
   const label = document.createElement('b');
@@ -45,6 +47,11 @@ function bubble(role, text, fileName) {
   const body = document.createElement('div');
   body.textContent = text;
   item.append(label, body);
+  if (role === 'assistant' && appId) {
+    const link = document.createElement('a');
+    link.href = './studio.html?id=' + encodeURIComponent(appId);
+    link.textContent = 'App preview kholo'; link.className = 'tool-link'; item.append(link);
+  }
   if (role === 'assistant' && text.startsWith('Daily Workout Tracker taiyar hai.')) {
     const link = document.createElement('a');
     link.href = './workout.html'; link.textContent = 'Workout Tracker kholo';
@@ -78,13 +85,30 @@ function controls() {
 function clearFile() {
   attachment = null; $('file').value = ''; $('attachment').hidden = true;
 }
-function finish(text) {
+function finish(text, appId) {
   const reply = text || 'Is baar jawab nahi ban paya. Dobara poochhein.';
-  messages.push({ role: 'assistant', content: reply });
+  messages.push({ role: 'assistant', content: reply, appId });
   if (draft) draft.textContent = reply;
-  else bubble('assistant', reply);
+  else bubble('assistant', reply, undefined, appId);
   draft = null; busy = false; $('status').textContent = 'AI ready';
   controls(); save(); $('prompt').focus();
+}
+function completeBuild(output) {
+  const request = buildingRequest; buildingRequest = null;
+  let spec = parseSpec(output);
+  let fallback = false;
+  if (!spec) {
+    fallback = true;
+    spec = fallbackSpec(request || '') || { title: 'My App', description: 'Apni zarurat ke hisaab se fields badlein.',
+      fields: [{ label: 'Name', type: 'text' }, { label: 'Notes', type: 'textarea' }] };
+  }
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2);
+  try {
+    const apps = JSON.parse(localStorage.getItem('sajda-apps-v1') || '{}');
+    apps[id] = spec; localStorage.setItem('sajda-apps-v1', JSON.stringify(apps));
+  } catch { finish('Browser mein app save nahi ho paayi. Storage check karke dobara try karein.'); return; }
+  finish(fallback ? 'Basic app draft taiyar hai. Preview mein fields badal sakte ho.' :
+    'Aapki app ka draft taiyar hai. Preview mein fields badlein ya HTML download karein.', id);
 }
 function quickAnswer(input) {
   const result = calculate(input);
@@ -111,7 +135,7 @@ $('model').onchange();
 $('load').onclick = () => {
   $('load').disabled = true; $('model').disabled = true;
   $('status').textContent = 'Loading…'; $('progress').textContent = 'Model load ho raha hai. Internet chalu rakhein.';
-  worker = new Worker(new URL('./worker.js?v=6', import.meta.url), { type: 'module' });
+  worker = new Worker(new URL('./worker.js?v=10', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.type === 'progress') $('progress').textContent = (data.file || 'Model') + ' · ' + data.percent + '%';
     else if (data.type === 'ready') {
@@ -120,8 +144,10 @@ $('load').onclick = () => {
     } else if (data.type === 'chunk') {
       if (!draft) draft = bubble('assistant', '');
       draft.textContent += data.text; $('scroll').scrollTop = $('scroll').scrollHeight;
-    } else if (data.type === 'reply') finish(data.text);
+    } else if (data.type === 'built') completeBuild(data.text);
+    else if (data.type === 'reply') finish(data.text);
     else if (data.type === 'error') {
+      if (busy && buildingRequest) { completeBuild(''); return; }
       if (busy) { finish('AI jawab nahi bana paya. Chhota sawal try karein.'); return; }
       failed();
     }
@@ -152,6 +178,7 @@ $('removeFile').onclick = clearFile;
 $('stop').onclick = () => {
   if (!busy) return;
   worker?.terminate();
+  buildingRequest = null;
   const partial = draft?.textContent;
   finish(partial || 'Jawab rok diya gaya.');
   ready = false; controls();
@@ -164,6 +191,10 @@ function submit(text) {
   const file = attachment;
   const entry = { role: 'user', content: text, fileName: file?.name, fileText: file?.text };
   messages.push(entry); bubble('user', text, file?.name); $('prompt').value = ''; clearFile();
+  if (!file && appRequest(text)) {
+    buildingRequest = text; busy = true; controls(); $('status').textContent = 'App ban rahi hai…';
+    worker.postMessage({ type: 'build', request: text }); return;
+  }
   const answer = file ? null : dialogueAnswer(text, messages.slice(0, -1)) || quickAnswer(text);
   if (answer) { finish(answer); return; }
   busy = true; controls(); $('status').textContent = 'Thinking…'; draft = null;
@@ -190,7 +221,7 @@ $('history').onchange = () => {
   if (!chat) return;
   activeId = chat.id; messages = chat.messages.map(m => ({ ...m }));
   $('messages').replaceChildren(); clearFile();
-  for (const m of messages) bubble(m.role, m.content, m.fileName);
+  for (const m of messages) bubble(m.role, m.content, m.fileName, m.appId);
   if (ready) $('welcome').hidden = true;
 };
 historyMenu(); controls();
