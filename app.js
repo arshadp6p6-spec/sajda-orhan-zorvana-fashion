@@ -12,6 +12,7 @@ let activeId = null;
 let attachment = null;
 let draft = null;
 let buildingRequest = null;
+let buildTimer = null;
 try {
   const stored = JSON.parse(localStorage.getItem('sajda-chats-v2') || '[]');
   if (Array.isArray(stored)) chats = stored.slice(0, 30);
@@ -94,6 +95,7 @@ function finish(text, appId) {
   controls(); save(); $('prompt').focus();
 }
 function completeBuild(output) {
+  clearTimeout(buildTimer); buildTimer = null;
   const request = buildingRequest; buildingRequest = null;
   let spec = parseSpec(output);
   let fallback = false;
@@ -109,6 +111,10 @@ function completeBuild(output) {
   } catch { finish('Browser mein app save nahi ho paayi. Storage check karke dobara try karein.'); return; }
   finish(fallback ? 'Basic app draft taiyar hai. Preview mein fields badal sakte ho.' :
     'Aapki app ka draft taiyar hai. Preview mein fields badlein ya HTML download karein.', id);
+}
+function restartModel() {
+  worker?.terminate(); ready = false; controls();
+  $('load').disabled = false; $('load').onclick();
 }
 function quickAnswer(input) {
   const result = calculate(input);
@@ -157,11 +163,10 @@ $('load').onclick = () => {
 };
 function failed() {
   busy = false; ready = false; worker?.terminate(); controls();
-  $('welcome').hidden = Boolean(messages.length);
+  $('welcome').hidden = false;
   $('load').disabled = false; $('model').disabled = false;
   $('status').textContent = 'Load failed';
   $('progress').textContent = 'Model load nahi hua. Fast model chunein ya internet aur device memory check karein.';
-  if (messages.length) { messages = []; activeId = null; $('messages').replaceChildren(); $('welcome').hidden = false; }
 }
 $('file').onchange = async () => {
   const file = $('file').files[0];
@@ -177,13 +182,11 @@ $('file').onchange = async () => {
 $('removeFile').onclick = clearFile;
 $('stop').onclick = () => {
   if (!busy) return;
-  worker?.terminate();
+  clearTimeout(buildTimer); buildTimer = null;
   buildingRequest = null;
   const partial = draft?.textContent;
   finish(partial || 'Jawab rok diya gaya.');
-  ready = false; controls();
-  $('load').disabled = false;
-  $('load').onclick();
+  restartModel();
 };
 function submit(text) {
   if (!ready || busy || !text.trim()) return;
@@ -193,6 +196,10 @@ function submit(text) {
   messages.push(entry); bubble('user', text, file?.name); $('prompt').value = ''; clearFile();
   if (!file && appRequest(text)) {
     buildingRequest = text; busy = true; controls(); $('status').textContent = 'App ban rahi hai…';
+    buildTimer = setTimeout(() => {
+      if (!buildingRequest) return;
+      worker?.terminate(); completeBuild(''); restartModel();
+    }, 35000);
     worker.postMessage({ type: 'build', request: text }); return;
   }
   const answer = file ? null : dialogueAnswer(text, messages.slice(0, -1)) || quickAnswer(text);
